@@ -53,12 +53,11 @@
     background: #333;
     flex-shrink: 0;
   }
-  .card-name { width: 28%; }
-  .grader { width: 12%; }
-  .grade { width: 10%; }
-  .price { width: 12%; font-weight: bold; color: #4ade80; }
+  .card-name { width: 32%; }
+  .grade { width: 18%; }
+  .price { width: 14%; font-weight: bold; color: #4ade80; }
   .price.sold { color: #ef4444; }
-  .action { width: 12%; text-align: right; }
+  .action { width: 14%; text-align: right; }
   .btn {
     background: #2563eb;
     color: white;
@@ -76,11 +75,10 @@
   <div class="header-row">
     <div style="width:5%">#</div>
     <div style="width:100px"></div>
-    <div style="width:28%">Card</div>
-    <div style="width:12%">Grader</div>
-    <div style="width:10%">Grade</div>
-    <div style="width:12%">Price</div>
-    <div style="width:12%; text-align:right">Partner Link</div>
+    <div style="width:32%">Card</div>
+    <div style="width:18%">Grade</div>
+    <div style="width:14%">Price</div>
+    <div style="width:14%; text-align:right">Partner Link</div>
   </div>
   <div class="list" id="list"></div>
 
@@ -89,14 +87,15 @@
   const WORKER_URL = 'https://ebay-image-proxy.andypeninger.workers.dev';
   const CAMPAIGN_ID = '5339262771';
 
+  // Adjust if needed
   const COL = {
-    tcg: 1,
-    cardName: 2,
-    grader: 3,
-    grade: 4,
-    itemId: 5,
-    price: 6,
-    status: 7
+    tcg: 1,        // B
+    cardName: 2,   // C
+    grader: 3,     // D
+    grade: 4,      // E
+    itemId: 6,     // G
+    price: 7,      // H
+    status: 8      // I
   };
 
   function parseCSVRow(row) {
@@ -135,6 +134,9 @@
       const status = (cols[COL.status] || '').toLowerCase();
       const isSold = status === 'sold out';
       const cardName = cols[COL.cardName] || '';
+      const grader = (cols[COL.grader] || '').trim();
+      const grade = (cols[COL.grade] || '').trim();
+      const gradeDisplay = [grader, grade].filter(Boolean).join(' ') || '-';
 
       if (!itemId && !cardName) return;
 
@@ -149,8 +151,7 @@
         <div class="row-number">${lineNumber}</div>
         <img class="thumb placeholder" data-item="${itemId}" alt="">
         <div class="card-name">${cardName || '-'}</div>
-        <div class="grader">${cols[COL.grader] || '-'}</div>
-        <div class="grade">${cols[COL.grade] || '-'}</div>
+        <div class="grade">${gradeDisplay}</div>
         <div class="price ${isSold ? 'sold' : ''}">${isSold ? 'SOLD' : price}</div>
         <div class="action">${isSold ? '' : `<a class="btn" href="${link}" target="_blank">View</a>`}</div>
       `;
