@@ -56,8 +56,20 @@
   .card-name { width: 32%; }
   .grade { width: 18%; }
   .price { width: 14%; font-weight: bold; color: #4ade80; }
-  .price.sold { color: #ef4444; }
-  .action { width: 14%; text-align: right; }
+  .price.sold {
+    color: #ef4444;
+    text-decoration: line-through;
+  }
+  .sold-label {
+    color: #ef4444;
+    font-weight: bold;
+    margin-left: 6px;
+  }
+  .action { 
+    width: 16%; 
+    text-align: right; 
+    margin-left: auto;
+  }
   .btn {
     background: #2563eb;
     color: white;
@@ -68,6 +80,11 @@
     font-size: 13px;
   }
   .btn:hover { background: #1d4ed8; }
+  .coming-soon {
+    color: #facc15;
+    font-weight: bold;
+    font-size: 13px;
+  }
   .placeholder { background: #333; }
 </style>
 </head>
@@ -78,7 +95,7 @@
     <div style="width:32%">Card</div>
     <div style="width:18%">Grade</div>
     <div style="width:14%">Price</div>
-    <div style="width:14%; text-align:right">Partner Link</div>
+    <div style="width:16%; text-align:right">Partner Link</div>
   </div>
   <div class="list" id="list"></div>
 
@@ -87,15 +104,14 @@
   const WORKER_URL = 'https://ebay-image-proxy.andypeninger.workers.dev';
   const CAMPAIGN_ID = '5339262771';
 
-  // Adjust if needed
   const COL = {
-    tcg: 1,        // B
-    cardName: 2,   // C
-    grader: 3,     // D
-    grade: 4,      // E
-    itemId: 6,     // G
-    price: 7,      // H
-    status: 8      // I
+    tcg: 1,
+    cardName: 2,
+    grader: 3,
+    grade: 4,
+    itemId: 6,
+    price: 7,
+    status: 8
   };
 
   function parseCSVRow(row) {
@@ -141,9 +157,24 @@
       if (!itemId && !cardName) return;
 
       const price = formatPrice(cols[COL.price]);
-      const link = itemId
+      const hasLink = !!itemId;
+      const link = hasLink
         ? `https://www.ebay.com/itm/${itemId}?mkevt=1&mkcid=1&mkrid=711-53200-19255-0&campid=${CAMPAIGN_ID}&toolid=10001`
-        : '#';
+        : '';
+
+      let priceHtml = price;
+      if (isSold) {
+        priceHtml = `<span class="price sold">${price}</span><span class="sold-label">SOLD OUT</span>`;
+      }
+
+      let actionHtml = '';
+      if (isSold) {
+        actionHtml = '';
+      } else if (hasLink) {
+        actionHtml = `<a class="btn" href="${link}" target="_blank">View</a>`;
+      } else {
+        actionHtml = `<span class="coming-soon">COMING SOON</span>`;
+      }
 
       const div = document.createElement('div');
       div.className = 'row';
@@ -152,8 +183,8 @@
         <img class="thumb placeholder" data-item="${itemId}" alt="">
         <div class="card-name">${cardName || '-'}</div>
         <div class="grade">${gradeDisplay}</div>
-        <div class="price ${isSold ? 'sold' : ''}">${isSold ? 'SOLD' : price}</div>
-        <div class="action">${isSold ? '' : `<a class="btn" href="${link}" target="_blank">View</a>`}</div>
+        <div class="price">${priceHtml}</div>
+        <div class="action">${actionHtml}</div>
       `;
       list.appendChild(div);
 
