@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Card Inventory</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, sans-serif;
+    background: #111;
+    color: #eee;
+    padding: 20px;
+  }
+  h1 {
+    margin-bottom: 16px;
+    font-size: 24px;
+  }
+  .list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: calc(100vh - 80px);
+    overflow-y: auto;
+  }
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    background: #1e1e1e;
+    padding: 10px 14px;
+    border-radius: 8px;
+    min-height: 110px;
+  }
+  .row-number {
+    font-weight: bold;
+    min-width: 40px;
+    color: #aaa;
+  }
+  .thumb {
+    width: 100px;
+    height: 100px;
+    object-fit: cover;
+    border-radius: 6px;
+    background: #333;
+    flex-shrink: 0;
+  }
+  .details {
+    flex: 1;
+    display: flex;
+    gap: 20px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .field {
+    min-width: 100px;
+  }
+  .field label {
+    display: block;
+    font-size: 11px;
+    color: #888;
+    text-transform: uppercase;
+  }
+  .field span {
+    font-size: 15px;
+  }
+  .price {
+    color: #4ade80;
+    font-weight: bold;
+  }
+  .btn {
+    background: #2563eb;
+    color: white;
+    border: none;
+    padding: 8px 16px;
+    border-radius: 6px;
+    text-decoration: none;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  .btn:hover {
+    background: #1d4ed8;
+  }
+  .sold {
+    color: #ef4444;
+    font-weight: bold;
+  }
+</style>
+</head>
+<body>
+  <h1>Card Inventory</h1>
+  <div class="list" id="list">Loading...</div>
+
+<script>
+  const CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQC0oTQEVVzoNRYrTdZ4LU3yRZZCQugnVwj0_sUUJcUDw4l_DbncBWdWIWZxLvRT5b9j5l_9a0LfA2V/pub?gid=866828695&single=true&output=csv';
+  const WORKER_URL = 'https://ebay-image-proxy.andypeninger.workers.dev';
+  const CAMPAIGN_ID = '5339262771';
+
+  // Adjust these column indexes if needed (0-based)
+  const COL = {
+    tcg: 2,        // Column C
+    cardName: 3,   // Column D
+    grader: 4,     // Column E
+    grade: 5,      // Column F
+    itemId: 6,     // Column G
+    price: 7,      // Column H
+    status: 8      // Column I
+  };
+
+  function parseCSVRow(row) {
+    const result = [];
+    let current = '';
+    let inQuotes = false;
+    for (let i = 0; i < row.length; i++) {
+      const char = row[i];
+      const next = row[i + 1];
+      if (char === '"' && inQuotes && next === '"') { current += '"'; i++; }
+      else if (char === '"') { inQuotes = !inQuotes; }
+      else if (char === ',' && !inQuotes) { result.push(current); current = ''; }
+      else { current += char; }
+    }
+    result.push(current);
+    return result;
+  }
+
+  function formatPrice(str) {
+    if (!str) return '';
+    const num = parseFloat(str.replace(/[^0-9.]/g, ''));
+    if (isNaN(num)) return str;
+    return '$' + Math.round(num).toLocaleString();
+  }
+
+  async function getImage(itemId) {
+    if (!itemId) return 'https://via.placeholder.com/100?text=No+Image';
+    try {
+      const res = await fetch(`${WORKER_URL}?itemId=${itemId}`);
+      if (!res.ok) return 'https://via.placeholder.com/100?text=No+Image';
+      const data = await res.json();
+      return data.imageUrl || 'https://via.placeholder.com/100?text=No+Image';
+    } catch {
+      return 'https://via.placeholder.com/100?text=No+Image';
+    }
+  }
+
+  async function load() {
+    const res = await fetch(CSV_URL);
+    const text = await res.text();
+    const rows = text.trim().split('\n').slice(1);
+    const list = document.getElementById('list');
+    list.innerHTML = '';
+
+    for (let i = 0; i < rows.length; i++) {
+      const cols = parseCSVRow(rows[i]);
+      const lineNumber = i + 2;
+      const itemId = (cols[COL.itemId] || '').trim();
+      const status = (cols[COL.status] || '').toLowerCase();
+      const isSold = status === 'sold out';
+
+      if (!itemId && !cols[COL.cardName]) continue;
+
+      const imgSrc = await getImage(itemId);
+      const price = formatPrice(cols[COL.price]);
+      const link = itemId
+        ? `https://www.ebay.com/itm/${itemId}?mkevt=1&mkcid=1&mkrid=711-53200-19255-0&campid=${CAMPAIGN_ID}&toolid=10001`
+        : '#';
+
+      const row = document.createElement('div');
+      row.className = 'row';
+      row.innerHTML = `
+        <div class="row-number">${lineNumber}</div>
+        <img class="thumb" src="${imgSrc}" alt="">
+        <div class="details">
+          <div class="field"><label>TCG</label><span>${cols[COL.tcg] || '-'}</span></div>
+          <div class="field"><label>Card</label><span>${cols[COL.cardName] || '-'}</span></div>
+          <div class="field"><label>Grader</label><span>${cols[COL.grader] || '-'}</span></div>
+          <div class="field"><label>Grade</label><span>${cols[COL.grade] || '-'}</span></div>
+          <div class="field"><label>Price</label><span class="${isSold ? 'sold' : 'price'}">${isSold ? 'SOLD' : price}</span></div>
+        </div>
+        ${isSold ? '' : `<a class="btn" href="${link}" target="_blank">View</a>`}
+      `;
+      list.appendChild(row);
+    }
+  }
+
+  load();
+</script>
+</body>
+</html>
+Notes
+Each item is a horizon
