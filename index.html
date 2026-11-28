@@ -2,40 +2,52 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Card Inventory</title>
+<title>100 TCG List</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
     font-family: system-ui, -apple-system, sans-serif;
     background: #111;
     color: #eee;
-    padding: 20px;
+    padding: 16px;
   }
   h1 {
-    margin-bottom: 16px;
-    font-size: 24px;
+    margin-bottom: 12px;
+    font-size: 22px;
+  }
+  .header-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 12px;
+    background: #1a1a1a;
+    border-radius: 8px;
+    margin-bottom: 8px;
+    font-size: 12px;
+    color: #888;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
   }
   .list {
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    max-height: calc(100vh - 80px);
+    gap: 6px;
+    max-height: calc(100vh - 90px);
     overflow-y: auto;
   }
   .row {
     display: flex;
     align-items: center;
-    gap: 16px;
+    gap: 12px;
     background: #1e1e1e;
-    padding: 10px 14px;
+    padding: 8px 12px;
     border-radius: 8px;
     min-height: 110px;
   }
-  .row-number {
-    font-weight: bold;
-    min-width: 40px;
-    color: #aaa;
-  }
+  .row-number { width: 5%; font-weight: bold; color: #aaa; }
   .thumb {
     width: 100px;
     height: 100px;
@@ -44,66 +56,52 @@
     background: #333;
     flex-shrink: 0;
   }
-  .details {
-    flex: 1;
-    display: flex;
-    gap: 20px;
-    align-items: center;
-    flex-wrap: wrap;
-  }
-  .field {
-    min-width: 100px;
-  }
-  .field label {
-    display: block;
-    font-size: 11px;
-    color: #888;
-    text-transform: uppercase;
-  }
-  .field span {
-    font-size: 15px;
-  }
-  .price {
-    color: #4ade80;
-    font-weight: bold;
-  }
+  .card-name { width: 28%; }
+  .grader { width: 12%; }
+  .grade { width: 10%; }
+  .price { width: 12%; font-weight: bold; color: #4ade80; }
+  .price.sold { color: #ef4444; }
+  .action { width: 10%; text-align: right; }
   .btn {
     background: #2563eb;
     color: white;
     border: none;
-    padding: 8px 16px;
+    padding: 8px 14px;
     border-radius: 6px;
     text-decoration: none;
-    font-size: 14px;
-    white-space: nowrap;
+    font-size: 13px;
   }
-  .btn:hover {
-    background: #1d4ed8;
-  }
-  .sold {
-    color: #ef4444;
-    font-weight: bold;
-  }
+  .btn:hover { background: #1d4ed8; }
+  .placeholder { background: #333; }
 </style>
 </head>
 <body>
-  <h1>Card Inventory</h1>
-  <div class="list" id="list">Loading...</div>
+  <h1>100 TCG List</h1>
+  <div class="header-row">
+    <div style="width:5%">#</div>
+    <div style="width:100px">Image</div>
+    <div style="width:28%">Card</div>
+    <div style="width:12%">Grader</div>
+    <div style="width:10%">Grade</div>
+    <div style="width:12%">Price</div>
+    <div style="width:10%"></div>
+  </div>
+  <div class="list" id="list"></div>
 
 <script>
   const CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQC0oTQEVVzoNRYrTdZ4LU3yRZZCQugnVwj0_sUUJcUDw4l_DbncBWdWIWZxLvRT5b9j5l_9a0LfA2V/pub?gid=866828695&single=true&output=csv';
   const WORKER_URL = 'https://ebay-image-proxy.andypeninger.workers.dev';
   const CAMPAIGN_ID = '5339262771';
 
-  // Adjust these column indexes if needed (0-based)
+  // Columns (0-based) — TCG is column B
   const COL = {
-    tcg: 2,        // Column C
-    cardName: 3,   // Column D
-    grader: 4,     // Column E
-    grade: 5,      // Column F
-    itemId: 6,     // Column G
-    price: 7,      // Column H
-    status: 8      // Column I
+    tcg: 1,        // B
+    cardName: 2,   // C
+    grader: 3,     // D
+    grade: 4,      // E
+    itemId: 5,     // F  (adjust if your item ID is still G)
+    price: 6,      // G
+    status: 7      // H
   };
 
   function parseCSVRow(row) {
@@ -129,61 +127,64 @@
     return '$' + Math.round(num).toLocaleString();
   }
 
-  async function getImage(itemId) {
-    if (!itemId) return 'https://via.placeholder.com/100?text=No+Image';
-    try {
-      const res = await fetch(`${WORKER_URL}?itemId=${itemId}`);
-      if (!res.ok) return 'https://via.placeholder.com/100?text=No+Image';
-      const data = await res.json();
-      return data.imageUrl || 'https://via.placeholder.com/100?text=No+Image';
-    } catch {
-      return 'https://via.placeholder.com/100?text=No+Image';
-    }
-  }
-
   async function load() {
     const res = await fetch(CSV_URL);
     const text = await res.text();
     const rows = text.trim().split('\n').slice(1);
     const list = document.getElementById('list');
-    list.innerHTML = '';
+    const items = [];
 
-    for (let i = 0; i < rows.length; i++) {
-      const cols = parseCSVRow(rows[i]);
+    // First pass: create all rows immediately (no images yet)
+    rows.forEach((row, i) => {
+      const cols = parseCSVRow(row);
       const lineNumber = i + 2;
       const itemId = (cols[COL.itemId] || '').trim();
       const status = (cols[COL.status] || '').toLowerCase();
       const isSold = status === 'sold out';
+      const cardName = cols[COL.cardName] || '';
 
-      if (!itemId && !cols[COL.cardName]) continue;
+      if (!itemId && !cardName) return;
 
-      const imgSrc = await getImage(itemId);
       const price = formatPrice(cols[COL.price]);
       const link = itemId
         ? `https://www.ebay.com/itm/${itemId}?mkevt=1&mkcid=1&mkrid=711-53200-19255-0&campid=${CAMPAIGN_ID}&toolid=10001`
         : '#';
 
-      const row = document.createElement('div');
-      row.className = 'row';
-      row.innerHTML = `
+      const div = document.createElement('div');
+      div.className = 'row';
+      div.innerHTML = `
         <div class="row-number">${lineNumber}</div>
-        <img class="thumb" src="${imgSrc}" alt="">
-        <div class="details">
-          <div class="field"><label>TCG</label><span>${cols[COL.tcg] || '-'}</span></div>
-          <div class="field"><label>Card</label><span>${cols[COL.cardName] || '-'}</span></div>
-          <div class="field"><label>Grader</label><span>${cols[COL.grader] || '-'}</span></div>
-          <div class="field"><label>Grade</label><span>${cols[COL.grade] || '-'}</span></div>
-          <div class="field"><label>Price</label><span class="${isSold ? 'sold' : 'price'}">${isSold ? 'SOLD' : price}</span></div>
-        </div>
-        ${isSold ? '' : `<a class="btn" href="${link}" target="_blank">View</a>`}
+        <img class="thumb placeholder" data-item="${itemId}" alt="">
+        <div class="card-name">${cardName || '-'}</div>
+        <div class="grader">${cols[COL.grader] || '-'}</div>
+        <div class="grade">${cols[COL.grade] || '-'}</div>
+        <div class="price ${isSold ? 'sold' : ''}">${isSold ? 'SOLD' : price}</div>
+        <div class="action">${isSold ? '' : `<a class="btn" href="${link}" target="_blank">View</a>`}</div>
       `;
-      list.appendChild(row);
-    }
+      list.appendChild(div);
+      items.push({ itemId, img: div.querySelector('img') });
+    });
+
+    // Second pass: load images in parallel
+    const promises = items.map(async ({ itemId, img }) => {
+      if (!itemId) {
+        img.src = 'https://via.placeholder.com/100?text=No+Image';
+        return;
+      }
+      try {
+        const res = await fetch(`${WORKER_URL}?itemId=${itemId}`);
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        img.src = data.imageUrl || 'https://via.placeholder.com/100?text=No+Image';
+      } catch {
+        img.src = 'https://via.placeholder.com/100?text=No+Image';
+      }
+    });
+
+    await Promise.all(promises);
   }
 
   load();
 </script>
 </body>
 </html>
-Notes
-Each item is a horizon
