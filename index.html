@@ -9,7 +9,7 @@
     font-family: system-ui, -apple-system, sans-serif;
     background: #111;
     color: #eee;
-    font-size: 14px; /* was ~16px, now 2px smaller */
+    font-size: 14px;
   }
   .header-row {
     display: flex;
@@ -17,7 +17,7 @@
     gap: 12px;
     padding: 10px 16px;
     background: #1a1a1a;
-    font-size: 10px; /* was 12px */
+    font-size: 10px;
     color: #888;
     text-transform: uppercase;
     letter-spacing: 0.5px;
@@ -26,10 +26,49 @@
     z-index: 10;
     border-bottom: 1px solid #333;
   }
+  .search-area {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    background: #1a1a1a;
+    border-bottom: 1px solid #333;
+    flex-wrap: wrap;
+  }
+  .search-bar {
+    padding: 8px 12px;
+    font-size: 14px;
+    border-radius: 6px;
+    border: 1px solid #444;
+    background: #222;
+    color: white;
+    min-width: 220px;
+  }
+  .tags {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .tag {
+    background: #2563eb;
+    color: white;
+    padding: 4px 8px 4px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .tag .remove {
+    cursor: pointer;
+    font-weight: bold;
+    opacity: 0.8;
+  }
+  .tag .remove:hover { opacity: 1; }
   .list {
     display: flex;
     flex-direction: column;
-    height: calc(100vh - 42px);
+    height: calc(100vh - 90px);
     overflow-y: scroll;
   }
   .row {
@@ -38,15 +77,15 @@
     gap: 12px;
     padding: 10px 16px;
     border-bottom: 1px solid #2a2a2a;
-    min-height: 100px; /* slightly reduced to match smaller thumbs */
+    min-height: 100px;
   }
   .row:hover {
     background: #1a1a1a;
   }
   .row-number { width: 5%; font-weight: bold; color: #aaa; }
   .thumb {
-    width: 90px;   /* was 100px */
-    height: 90px;  /* was 100px */
+    width: 90px;
+    height: 90px;
     object-fit: cover;
     object-position: top;
     border-radius: 4px;
@@ -77,18 +116,23 @@
     padding: 8px 14px;
     border-radius: 6px;
     text-decoration: none;
-    font-size: 11px; /* was 13px */
+    font-size: 11px;
   }
   .btn:hover { background: #1d4ed8; }
   .coming-soon {
     color: #facc15;
     font-weight: bold;
-    font-size: 11px; /* was 13px */
+    font-size: 11px;
   }
   .placeholder { background: #333; }
 </style>
 </head>
 <body>
+  <div class="search-area">
+    <input type="text" class="search-bar" id="searchInput" placeholder="Search cards... (press Enter)">
+    <div class="tags" id="tags"></div>
+  </div>
+
   <div class="header-row">
     <div style="width:5%">#</div>
     <div style="width:90px"></div>
@@ -114,6 +158,24 @@
     status: 8
   };
 
+  let allRows = [];
+  let activeTags = [];
+
+  function getTagsFromURL() {
+    const params = new URLSearchParams(window.location.search);
+    const tagParam = params.get('tags');
+    return tagParam ? tagParam.split(',').filter(Boolean).map(decodeURIComponent) : [];
+  }
+
+  function updateURL() {
+    const params = new URLSearchParams();
+    if (activeTags.length) {
+      params.set('tags', activeTags.map(encodeURIComponent).join(','));
+    }
+    const newUrl = window.location.pathname + (params.toString() ? '?' + params.toString() : '');
+    window.history.replaceState({}, '', newUrl);
+  }
+
   function parseCSVRow(row) {
     const result = [];
     let current = '';
@@ -137,30 +199,40 @@
     return '$' + Math.round(num).toLocaleString();
   }
 
-  async function load() {
-    const res = await fetch(CSV_URL);
-    const text = await res.text();
-    const rows = text.trim().split('\n').slice(1);
+  function renderTags() {
+    const container = document.getElementById('tags');
+    container.innerHTML = '';
+    activeTags.forEach(tag => {
+      const el = document.createElement('div');
+      el.className = 'tag';
+      el.innerHTML = `${tag} <span class="remove" data-tag="${tag}">×</span>`;
+      container.appendChild(el);
+    });
+
+    container.querySelectorAll('.remove').forEach(btn => {
+      btn.onclick = () => {
+        const tag = btn.dataset.tag;
+        activeTags = activeTags.filter(t => t !== tag);
+        updateURL();
+        location.reload(); // reload with remaining tags
+      };
+    });
+  }
+
+  function matchesTags(cardName) {
+    if (activeTags.length === 0) return true;
+    const name = (cardName || '').toLowerCase();
+    return activeTags.some(tag => name.includes(tag.toLowerCase()));
+  }
+
+  function renderList() {
     const list = document.getElementById('list');
+    list.innerHTML = '';
 
-    rows.forEach((row, i) => {
-      const cols = parseCSVRow(row);
-      const lineNumber = i + 2;
-      const itemId = (cols[COL.itemId] || '').trim();
-      const status = (cols[COL.status] || '').toLowerCase();
-      const isSold = status === 'sold out';
-      const cardName = cols[COL.cardName] || '';
-      const grader = (cols[COL.grader] || '').trim();
-      const grade = (cols[COL.grade] || '').trim();
-      const gradeDisplay = [grader, grade].filter(Boolean).join(' ') || '-';
+    allRows.forEach((rowData, i) => {
+      const { lineNumber, itemId, status, cardName, gradeDisplay, price, isSold, hasLink, link } = rowData;
 
-      if (!itemId && !cardName) return;
-
-      const price = formatPrice(cols[COL.price]);
-      const hasLink = !!itemId;
-      const link = hasLink
-        ? `https://www.ebay.com/itm/${itemId}?mkevt=1&mkcid=1&mkrid=711-53200-19255-0&campid=${CAMPAIGN_ID}&toolid=10001`
-        : '';
+      if (!matchesTags(cardName)) return;
 
       let priceHtml = price;
       if (isSold) {
@@ -203,6 +275,51 @@
       }
     });
   }
+
+  async function load() {
+    activeTags = getTagsFromURL();
+    renderTags();
+
+    const res = await fetch(CSV_URL);
+    const text = await res.text();
+    const rows = text.trim().split('\n').slice(1);
+
+    allRows = rows.map((row, i) => {
+      const cols = parseCSVRow(row);
+      const lineNumber = i + 2;
+      const itemId = (cols[COL.itemId] || '').trim();
+      const status = (cols[COL.status] || '').toLowerCase();
+      const isSold = status === 'sold out';
+      const cardName = cols[COL.cardName] || '';
+      const grader = (cols[COL.grader] || '').trim();
+      const grade = (cols[COL.grade] || '').trim();
+      const gradeDisplay = [grader, grade].filter(Boolean).join(' ') || '-';
+
+      if (!itemId && !cardName) return null;
+
+      const price = formatPrice(cols[COL.price]);
+      const hasLink = !!itemId;
+      const link = hasLink
+        ? `https://www.ebay.com/itm/${itemId}?mkevt=1&mkcid=1&mkrid=711-53200-19255-0&campid=${CAMPAIGN_ID}&toolid=10001`
+        : '';
+
+      return { lineNumber, itemId, status, cardName, gradeDisplay, price, isSold, hasLink, link };
+    }).filter(Boolean);
+
+    renderList();
+  }
+
+  document.getElementById('searchInput').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      const value = e.target.value.trim();
+      if (value && !activeTags.includes(value)) {
+        activeTags.push(value);
+        updateURL();
+        location.reload();
+      }
+      e.target.value = '';
+    }
+  });
 
   load();
 </script>
