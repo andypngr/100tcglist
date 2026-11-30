@@ -12,21 +12,9 @@
     padding: 20px;
   }
 
-  .search-bar {
-    width: 100%;
-    max-width: 400px;
-    margin-bottom: 20px;
-    padding: 10px 14px;
-    font-size: 15px;
-    border-radius: 8px;
-    border: 1px solid #333;
-    background: #1a1a1a;
-    color: white;
-  }
-
   .tcg-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
     gap: 16px;
   }
 
@@ -39,8 +27,8 @@
   }
 
   .tcg-item img {
-    width: 90%;           /* 10% smaller */
-    max-width: 108px;     /* was ~120px */
+    width: 100%;
+    max-width: 120px;
     height: auto;
     display: block;
     margin: 8px auto 6px;
@@ -48,13 +36,13 @@
   }
 
   .tcg-item .name {
-    font-size: 13px;      /* couple px smaller */
+    font-size: 15px;
     margin: 4px 8px;
     font-weight: 600;
   }
 
   .tcg-item .set {
-    font-size: 11px;
+    font-size: 13px;
     color: #aaa;
     margin: 0 8px;
   }
@@ -62,60 +50,37 @@
 </head>
 <body>
 
-<input 
-  type="text" 
-  class="search-bar" 
-  placeholder="Search cards..." 
-  id="search"
-  oninput="filterCards()"
->
-
 <div class="tcg-grid" id="grid">
-  <!-- Sample cards (you can duplicate or replace with your real data) -->
-  <div class="tcg-item" data-name="Charizard">
+  <div class="tcg-item">
     <img src="https://via.placeholder.com/120x168/333/fff?text=Charizard" alt="Charizard">
     <div class="name">Charizard</div>
     <div class="set">Base Set</div>
   </div>
 
-  <div class="tcg-item" data-name="Pikachu">
+  <div class="tcg-item">
     <img src="https://via.placeholder.com/120x168/333/fff?text=Pikachu" alt="Pikachu">
     <div class="name">Pikachu</div>
     <div class="set">Promo</div>
   </div>
 
-  <div class="tcg-item" data-name="Blastoise">
+  <div class="tcg-item">
     <img src="https://via.placeholder.com/120x168/333/fff?text=Blastoise" alt="Blastoise">
     <div class="name">Blastoise</div>
     <div class="set">Base Set</div>
   </div>
 
-  <div class="tcg-item" data-name="Venusaur">
+  <div class="tcg-item">
     <img src="https://via.placeholder.com/120x168/333/fff?text=Venusaur" alt="Venusaur">
     <div class="name">Venusaur</div>
     <div class="set">Base Set</div>
   </div>
 
-  <div class="tcg-item" data-name="Mewtwo">
+  <div class="tcg-item">
     <img src="https://via.placeholder.com/120x168/333/fff?text=Mewtwo" alt="Mewtwo">
     <div class="name">Mewtwo</div>
     <div class="set">Base Set</div>
   </div>
-
-  <!-- Add more cards here as needed (up to 100) -->
 </div>
-
-<script>
-function filterCards() {
-  const query = document.getElementById('search').value.toLowerCase();
-  const items = document.querySelectorAll('.tcg-item');
-
-  items.forEach(item => {
-    const name = item.dataset.name.toLowerCase();
-    item.style.display = name.includes(query) ? '' : 'none';
-  });
-}
-</script>
 
 </body>
 </html>
