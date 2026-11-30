@@ -214,7 +214,7 @@
         const tag = btn.dataset.tag;
         activeTags = activeTags.filter(t => t !== tag);
         updateURL();
-        location.reload(); // reload with remaining tags
+        location.reload();
       };
     });
   }
@@ -222,14 +222,14 @@
   function matchesTags(cardName) {
     if (activeTags.length === 0) return true;
     const name = (cardName || '').toLowerCase();
-    return activeTags.some(tag => name.includes(tag.toLowerCase()));
+    return activeTags.every(tag => name.includes(tag.toLowerCase()));
   }
 
   function renderList() {
     const list = document.getElementById('list');
     list.innerHTML = '';
 
-    allRows.forEach((rowData, i) => {
+    allRows.forEach((rowData) => {
       const { lineNumber, itemId, status, cardName, gradeDisplay, price, isSold, hasLink, link } = rowData;
 
       if (!matchesTags(cardName)) return;
