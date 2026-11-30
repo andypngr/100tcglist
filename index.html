@@ -219,10 +219,10 @@
     });
   }
 
-  function matchesTags(cardName) {
+  function matchesTags(searchText) {
     if (activeTags.length === 0) return true;
-    const name = (cardName || '').toLowerCase();
-    return activeTags.every(tag => name.includes(tag.toLowerCase()));
+    const text = (searchText || '').toLowerCase();
+    return activeTags.every(tag => text.includes(tag.toLowerCase()));
   }
 
   function renderList() {
@@ -230,9 +230,9 @@
     list.innerHTML = '';
 
     allRows.forEach((rowData) => {
-      const { lineNumber, itemId, status, cardName, gradeDisplay, price, isSold, hasLink, link } = rowData;
+      const { lineNumber, itemId, status, cardName, gradeDisplay, searchText, price, isSold, hasLink, link } = rowData;
 
-      if (!matchesTags(cardName)) return;
+      if (!matchesTags(searchText)) return;
 
       let priceHtml = price;
       if (isSold) {
@@ -294,6 +294,7 @@
       const grader = (cols[COL.grader] || '').trim();
       const grade = (cols[COL.grade] || '').trim();
       const gradeDisplay = [grader, grade].filter(Boolean).join(' ') || '-';
+      const searchText = [cardName, grader, grade].filter(Boolean).join(' ');
 
       if (!itemId && !cardName) return null;
 
@@ -303,7 +304,7 @@
         ? `https://www.ebay.com/itm/${itemId}?mkevt=1&mkcid=1&mkrid=711-53200-19255-0&campid=${CAMPAIGN_ID}&toolid=10001`
         : '';
 
-      return { lineNumber, itemId, status, cardName, gradeDisplay, price, isSold, hasLink, link };
+      return { lineNumber, itemId, status, cardName, gradeDisplay, searchText, price, isSold, hasLink, link };
     }).filter(Boolean);
 
     renderList();
