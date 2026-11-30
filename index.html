@@ -9,6 +9,7 @@
     font-family: system-ui, -apple-system, sans-serif;
     background: #111;
     color: #eee;
+    font-size: 14px; /* was ~16px, now 2px smaller */
   }
   .header-row {
     display: flex;
@@ -16,7 +17,7 @@
     gap: 12px;
     padding: 10px 16px;
     background: #1a1a1a;
-    font-size: 12px;
+    font-size: 10px; /* was 12px */
     color: #888;
     text-transform: uppercase;
     letter-spacing: 0.5px;
@@ -37,15 +38,15 @@
     gap: 12px;
     padding: 10px 16px;
     border-bottom: 1px solid #2a2a2a;
-    min-height: 110px;
+    min-height: 100px; /* slightly reduced to match smaller thumbs */
   }
   .row:hover {
     background: #1a1a1a;
   }
   .row-number { width: 5%; font-weight: bold; color: #aaa; }
   .thumb {
-    width: 100px;
-    height: 100px;
+    width: 90px;   /* was 100px */
+    height: 90px;  /* was 100px */
     object-fit: cover;
     object-position: top;
     border-radius: 4px;
@@ -76,13 +77,13 @@
     padding: 8px 14px;
     border-radius: 6px;
     text-decoration: none;
-    font-size: 13px;
+    font-size: 11px; /* was 13px */
   }
   .btn:hover { background: #1d4ed8; }
   .coming-soon {
     color: #facc15;
     font-weight: bold;
-    font-size: 13px;
+    font-size: 11px; /* was 13px */
   }
   .placeholder { background: #333; }
 </style>
@@ -90,7 +91,7 @@
 <body>
   <div class="header-row">
     <div style="width:5%">#</div>
-    <div style="width:100px"></div>
+    <div style="width:90px"></div>
     <div style="width:32%">Card</div>
     <div style="width:18%">Grade</div>
     <div style="width:14%">Price</div>
@@ -192,13 +193,13 @@
         fetch(`${WORKER_URL}?itemId=${itemId}`)
           .then(r => r.ok ? r.json() : null)
           .then(data => {
-            img.src = data?.imageUrl || 'https://via.placeholder.com/100?text=No+Image';
+            img.src = data?.imageUrl || 'https://via.placeholder.com/90?text=No+Image';
           })
           .catch(() => {
-            img.src = 'https://via.placeholder.com/100?text=No+Image';
+            img.src = 'https://via.placeholder.com/90?text=No+Image';
           });
       } else {
-        img.src = 'https://via.placeholder.com/100?text=No+Image';
+        img.src = 'https://via.placeholder.com/90?text=No+Image';
       }
     });
   }
